@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeHire AI — Job Scam Detector</title>
+<style>
+  :root {
+    --bg:#0a0e1a;--bg2:#0f1526;--bg3:#151d32;
+    --border:#1e2a45;--border2:#263152;
+    --text:#e2e8f7;--muted:#7888aa;
+    --accent:#3b82f6;--accent2:#60a5fa;
+    --green:#22c55e;--green-bg:rgba(34,197,94,.1);--green-border:rgba(34,197,94,.3);
+    --yellow:#f59e0b;--yellow-bg:rgba(245,158,11,.1);--yellow-border:rgba(245,158,11,.3);
+    --red:#ef4444;--red-bg:rgba(239,68,68,.1);--red-border:rgba(239,68,68,.3);
+    --orange:#f97316;--orange-bg:rgba(249,115,22,.1);--orange-border:rgba(249,115,22,.3);
+    --font:'Segoe UI',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;padding:2rem 1rem;}
+  .grid-bg{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(59,130,246,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+  .wrapper{max-width:860px;margin:0 auto;position:relative;z-index:1;}
+  header{text-align:center;margin-bottom:2.5rem;}
+  .logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:1rem;}
+  .logo-icon{width:44px;height:44px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .logo-text{font-size:26px;font-weight:700;background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .tagline{color:var(--muted);font-size:14px;margin-top:4px;}
+  .badge-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;}
+  .badge{font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+  .badge-blue{color:#60a5fa;border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.07);}
+  .badge-purple{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);}
+  .badge-teal{color:#2dd4bf;border-color:rgba(45,212,191,.3);background:rgba(45,212,191,.07);}
+  .badge-orange{color:#fb923c;border-color:rgba(249,115,22,.3);background:rgba(249,115,22,.07);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;}
+  .card-header{display:flex;align-items:center;gap:8px;margin-bottom:1rem;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+  /* Tab switcher */
+  .input-type-tabs{display:flex;gap:6px;margin-bottom:14px;}
+  .tab-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--muted);font-size:12px;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all .18s;font-family:var(--font);}
+  .tab-btn.active{background:rgba(59,130,246,.15);border-color:var(--accent);color:var(--accent2);}
+  .tab-btn:hover:not(.active){border-color:var(--border);color:var(--text);}
+
+  textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:var(--font);font-size:14px;line-height:1.65;padding:14px 16px;resize:vertical;min-height:160px;outline:none;transition:border-color .2s;}
+  textarea::placeholder{color:var(--muted);}
+  textarea:focus{border-color:var(--accent);}
+
+  /* URL panel */
+  .url-input-wrap{position:relative;}
+  .url-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:var(--font);font-size:14px;padding:14px 46px 14px 16px;outline:none;transition:border-color .2s;}
+  .url-input::placeholder{color:var(--muted);}
+  .url-input:focus{border-color:var(--accent);}
+  .url-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none;}
+  .url-hint{font-size:11px;color:var(--muted);margin-top:8px;}
+  .url-status{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;font-size:12px;border:1px solid;}
+  .url-status.fetching{display:flex;align-items:center;gap:8px;background:rgba(59,130,246,.07);border-color:rgba(59,130,246,.25);color:var(--accent2);}
+  .url-status.success{display:flex;align-items:center;gap:8px;background:var(--green-bg);border-color:var(--green-border);color:var(--green);}
+  .url-status.error{display:flex;align-items:center;gap:8px;background:var(--red-bg);border-color:var(--red-border);color:var(--red);}
+  .mini-spin{width:14px;height:14px;border:2px solid rgba(96,165,250,.3);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+  .fetched-preview{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;max-height:72px;overflow:hidden;position:relative;display:none;}
+  .fetched-preview::after{content:'';position:absolute;bottom:0;left:0;right:0;height:22px;background:linear-gradient(transparent,var(--bg3));}
+
+  /* Buttons */
+  .btn-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  button{cursor:pointer;font-family:var(--font);font-weight:600;border:none;border-radius:8px;transition:all .18s;}
+  .btn-primary{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;padding:11px 24px;font-size:14px;flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-primary:hover{background:linear-gradient(135deg,#2563eb,#60a5fa);transform:translateY(-1px);}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-secondary{background:var(--bg3);color:var(--muted);border:1px solid var(--border2);padding:11px 18px;font-size:13px;}
+  .btn-secondary:hover{color:var(--text);border-color:var(--accent);}
+  .sample-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .sample-btn{background:transparent;border:1px solid var(--border2);color:var(--muted);font-size:11px;padding:5px 12px;border-radius:20px;font-weight:500;}
+  .sample-btn:hover{border-color:var(--accent);color:var(--accent2);}
+
+  /* Validation error */
+  .validation-error{display:none;border-radius:14px;padding:1.4rem 1.5rem;margin-bottom:1.25rem;}
+  .validation-error.active{display:flex;gap:14px;align-items:flex-start;background:var(--orange-bg);border:1px solid var(--orange-border);}
+  .val-icon{font-size:30px;flex-shrink:0;}
+  .val-title{font-size:15px;font-weight:700;color:var(--orange);margin-bottom:6px;}
+  .val-msg{font-size:13px;color:#b0bcd4;line-height:1.6;}
+  .val-reasons{margin-top:10px;list-style:none;}
+  .val-reason-item{font-size:12px;color:var(--muted);padding:3px 0 3px 14px;position:relative;}
+  .val-reason-item::before{content:"›";position:absolute;left:0;color:var(--orange);font-weight:700;}
+
+  /* Loader */
+  .loader{display:none;text-align:center;padding:2.5rem 0;}
+  .loader.active{display:block;}
+  .spinner{width:48px;height:48px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;margin:0 auto 1rem;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader-text{color:var(--muted);font-size:14px;}
+  .loader-sub{color:#4a5568;font-size:12px;margin-top:4px;}
+
+  /* Results */
+  .results{display:none;}
+  .results.active{display:block;}
+  .source-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+  .source-url{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--accent2);}
+  .source-text{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);color:#a78bfa;}
+  .verdict-card{border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;border:1px solid;display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;}
+  .verdict-safe{background:var(--green-bg);border-color:var(--green-border);}
+  .verdict-suspicious{background:var(--yellow-bg);border-color:var(--yellow-border);}
+  .verdict-highrisk{background:var(--red-bg);border-color:var(--red-border);}
+  .verdict-icon{font-size:40px;flex-shrink:0;}
+  .verdict-label{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;opacity:.7;}
+  .verdict-title{font-size:24px;font-weight:700;}
+  .verdict-safe .verdict-title{color:var(--green);}
+  .verdict-suspicious .verdict-title{color:var(--yellow);}
+  .verdict-highrisk .verdict-title{color:var(--red);}
+  .verdict-desc{font-size:13px;color:var(--muted);margin-top:3px;max-width:420px;}
+  .score-wrap{margin-left:auto;text-align:center;}
+  .score-ring{position:relative;width:90px;height:90px;margin:0 auto 6px;}
+  .score-ring svg{width:90px;height:90px;transform:rotate(-90deg);}
+  .score-ring circle{fill:none;stroke-width:7;stroke-linecap:round;}
+  .ring-bg{stroke:var(--border2);}
+  .ring-fill{transition:stroke-dashoffset .6s ease;}
+  .score-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;}
+  .score-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;}
+  @media(max-width:600px){.two-col{grid-template-columns:1fr;}}
+  .flag-list{list-style:none;}
+  .flag-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .flag-item:last-child{border-bottom:none;}
+  .flag-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+  .flag-high{background:var(--red);}
+  .flag-med{background:var(--yellow);}
+  .flag-low{background:var(--accent);}
+  .flag-name{font-weight:600;color:var(--text);margin-bottom:2px;}
+  .flag-detail{color:var(--muted);font-size:12px;}
+  .no-flags{color:var(--muted);font-size:13px;padding:8px 0;}
+  .explanation-text{font-size:14px;line-height:1.7;color:#b0bcd4;}
+  .advice-list{list-style:none;}
+  .advice-item{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border);}
+  .advice-item:last-child{border-bottom:none;}
+  .advice-num{background:rgba(59,130,246,.15);color:var(--accent2);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;}
+  .advice-text{color:#b0bcd4;line-height:1.55;}
+  .meter-row{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+  .meter-label-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+  .meter-label{color:var(--muted);}
+  .meter-val{font-weight:600;}
+  .meter-track{height:6px;background:var(--border2);border-radius:4px;overflow:hidden;}
+  .meter-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+  .fill-red{background:linear-gradient(90deg,#b91c1c,#ef4444);}
+  .fill-yellow{background:linear-gradient(90deg,#d97706,#f59e0b);}
+  .fill-blue{background:linear-gradient(90deg,#1d4ed8,#3b82f6);}
+  footer{text-align:center;margin-top:2.5rem;color:#374151;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrapper">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">&#128737;</div>
+      <div class="logo-text">SafeHire AI</div>
+    </div>
+    <p class="tagline">Job &amp; Internship Scam Detector for Students</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">AI-Powered Analysis</span>
+      <span class="badge badge-purple">Red Flag Detection</span>
+      <span class="badge badge-teal">Real-Time Verdict</span>
+      <span class="badge badge-orange">URL Scanner</span>
+    </div>
+  </header>
+
+  <!-- ── Input card ── -->
+  <div class="card">
+    <div class="card-header"><span class="dot"></span>Input Method</div>
+    <div class="input-type-tabs">
+      <button class="tab-btn active" id="tabText" onclick="switchTab('text')">&#128221; Paste Text / Email</button>
+      <button class="tab-btn"        id="tabUrl"  onclick="switchTab('url')">&#128279; Scan a URL / Link</button>
+    </div>
+
+    <!-- Text panel -->
+    <div id="panelText">
+      <textarea id="inputText" placeholder="Paste the full job offer, recruitment email, or internship message here...&#10;&#10;Example: 'Congratulations! You've been selected for a remote data entry role. $500/day — no interview required. Pay $50 registration fee to start...'"></textarea>
+      <div class="sample-row">
+        <span style="font-size:11px;color:var(--muted);align-self:center;">Try a sample:</span>
+        <button class="sample-btn" onclick="loadSample('scam')">High Risk Scam</button>
+        <button class="sample-btn" onclick="loadSample('suspicious')">Suspicious Offer</button>
+        <button class="sample-btn" onclick="loadSample('legit')">Legitimate Job</button>
+        <button class="sample-btn" onclick="loadSample('irrelevant')">Irrelevant Input</button>
+        <button class="sample-btn" onclick="loadSample('incomplete')">Incomplete Input</button>
+      </div>
+    </div>
+
+    <!-- URL panel -->
+    <div id="panelUrl" style="display:none;">
+      <div class="url-input-wrap">
+        <input class="url-input" id="inputUrl" type="text"
+          placeholder="https://careers.company.com/job/12345   or   https://linkedin.com/jobs/view/..."/>
+        <span class="url-icon">&#128279;</span>
+      </div>
+      <div class="url-hint">&#9432;&nbsp; Paste any job board link, LinkedIn posting, company careers page, or email-embedded URL.</div>
+      <div class="url-status" id="urlStatus"></div>
+      <div class="fetched-preview" id="fetchedPreview"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="analyze()"><span>&#128270;</span> Analyze Now</button>
+      <button class="btn-secondary" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <!-- ── Validation error ── -->
+  <div class="validation-error" id="validationError">
+    <div class="val-icon">&#128683;</div>
+    <div>
+      <div class="val-title" id="valTitle">Input Does Not Match a Job or Internship</div>
+      <div class="val-msg"   id="valMsg"></div>
+      <ul class="val-reasons" id="valReasons"></ul>
+    </div>
+  </div>
+
+  <!-- ── Loader ── -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <div class="loader-text" id="loaderText">Scanning for red flags...</div>
+    <div class="loader-sub"  id="loaderSub">Analyzing language patterns and keywords</div>
+  </div>
+
+  <!-- ── Results ── -->
+  <div class="results" id="results">
+    <div id="sourceTag"></div>
+    <div class="verdict-card" id="verdictCard">
+      <div class="verdict-icon" id="verdictIcon"></div>
+      <div>
+        <div class="verdict-label">Verdict</div>
+        <div class="verdict-title" id="verdictTitle"></div>
+        <div class="verdict-desc"  id="verdictDesc"></div>
+      </div>
+      <div class="score-wrap">
+        <div class="score-ring">
+          <svg viewBox="0 0 90 90">
+            <circle class="ring-bg"   cx="45" cy="45" r="37"/>
+            <circle class="ring-fill" id="ringFill" cx="45" cy="45" r="37"
+              stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
+          </svg>
+          <div class="score-num" id="scoreNum">0</div>
+        </div>
+        <div class="score-label">Scam Score</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><span class="dot"></span>Red Flags Detected</div>
+        <ul class="flag-list" id="flagList"></ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="dot"></span>Risk Breakdown</div>
+        <div class="meter-row" id="meterRow"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="dot"></span>Explanation</div>
+      <p class="explanation-text" id="explanationText"></p>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="dot"></span>Safety Advice</div>
+      <ul class="advice-list" id="adviceList"></ul>
+    </div>
+  </div>
+
+</div>
+<footer>SafeHire AI &mdash; For educational and awareness purposes only. Always verify independently.</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   SAMPLE DATA
+═══════════════════════════════════════════════════════════ */
+const SAMPLES = {
+  scam:`URGENT HIRING NOTICE - Work From Home Data Entry Job!
+
+Congratulations! You have been selected for an immediate work from home opportunity at DataPro Solutions.
+
+Position: Remote Data Entry Specialist
+Salary: $800 - $1500 per day (No experience needed!)
+Start Date: Immediate - No interview required!
+
+You will be processing payments and packages. This is a GUARANTEED job offer. Hundreds of positions available NOW!
+
+To secure your position, you must pay a one-time registration fee of $150 to cover your training materials and background check. Send payment via Western Union or Zelle to: payments.datapro@gmail.com
+
+HURRY! This offer expires in 24 hours. Reply NOW to claim your spot. We hire everyone who applies. No resume needed.
+
+Contact: jobs.datapro2024@yahoo.com`,
+
+  suspicious:`Hi there,
+
+We came across your profile online and think you could be a great fit for our Marketing Assistant role.
+
+Company: Global Marketing Solutions
+Pay: $45/hour (part-time, flexible hours)
+Location: Remote
+
+Responsibilities include social media management and data entry. No specific qualifications required - we provide training.
+
+Please note there is a small equipment deposit of $75 which will be refunded after your first paycheck. We do conduct a brief Whatsapp interview.
+
+Please send your personal information including SSN to verify your identity before we proceed. Act quickly as positions are filling fast.
+
+Reach us at: hiring.globalmarketing@outlook.com`,
+
+  legit:`Hello,
+
+Thank you for applying to the Software Engineering Intern position at Acme Technologies.
+
+We reviewed your resume and would like to invite you to a technical interview. Please find details below:
+
+Position: Software Engineering Intern (Summer 2025)
+Location: San Francisco, CA (Hybrid - 3 days in office)
+Compensation: $35/hour + housing stipend
+Duration: 12 weeks (June - August)
+
+The interview process consists of:
+1. Initial phone screen (30 min) with HR
+2. Technical coding assessment via HackerRank
+3. Final panel interview with the engineering team
+
+We will never ask you to pay any fees or provide financial information during the hiring process.
+
+Best regards,
+Sarah Chen — University Recruiting, Acme Technologies
+recruiting@acmetechnologies.com  |  (415) 555-0192`,
+
+  irrelevant:`Hey! Just checking in. I made pasta for dinner last night and it was absolutely amazing. Used three cloves of garlic and some olive oil from that Italian brand. Weather here has been really nice lately — super sunny. Also my cat knocked over a vase today lol. Did you catch the game last night? What do you think about the new season of that show everyone is watching?`,
+
+  incomplete:`Job available. Good pay. Contact us if interested. Remote work. Apply now.`
+};
+
+/* ═══════════════════════════════════════════════════════════
+   TAB / UI HELPERS
+═══════════════════════════════════════════════════════════ */
+let activeTab = 'text';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tabText').classList.toggle('active', tab === 'text');
+  document.getElementById('tabUrl').classList.toggle('active',  tab === 'url');
+  document.getElementById('panelText').style.display = tab === 'text' ? '' : 'none';
+  document.getElementById('panelUrl').style.display  = tab === 'url'  ? '' : 'none';
+  hideAll();
+}
+
+function loadSample(type) {
+  if (activeTab !== 'text') switchTab('text');
+  document.getElementById('inputText').value = SAMPLES[type];
+  hideAll();
+}
+
+function hideAll() {
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('loader').classList.remove('active');
+  document.getElementById('validationError').classList.remove('active');
+  const st = document.getElementById('urlStatus');
+  st.className = 'url-status';
+  st.innerHTML = '';
+  const fp = document.getElementById('fetchedPreview');
+  fp.style.display = 'none';
+  fp.textContent = '';
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('inputUrl').value  = '';
+  hideAll();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VALIDATION
+═══════════════════════════════════════════════════════════ */
+const JOB_SIGNALS = [
+  /\b(job|internship|intern|position|role|vacancy|opening|opportunity|hiring|recruit|career|employ|placement)\b/i,
+  /\b(salary|compensation|pay|stipend|wage|hourly|per hour|per day|per week|remuneration|package)\b/i,
+  /\b(resume|cv|application|apply|applicant|candidate|qualification|requirement|experience|skill)\b/i,
+  /\b(company|organization|firm|startup|corporation|employer|recruiter|HR|human resources|department)\b/i,
+  /\b(remote|work from home|on.?site|office|hybrid|full.?time|part.?time|contract|freelance|permanent)\b/i,
+  /\b(interview|screening|assessment|onboarding|training|orientation|shortlist)\b/i,
+  /\b(offer letter|joining|start date|deadline|background check|reference)\b/i,
+  /\b(degree|graduate|student|fresher|entry.?level|junior|senior|experience required|no experience)\b/i,
+  /\b(responsibilities|duties|tasks|deliverables|projects|reports to|team|department)\b/i,
+];
+
+const IRRELEVANT_SIGNALS = [
+  /\b(recipe|cooking|baking|ingredients?|dinner|lunch|breakfast|restaurant|cuisine|meal)\b/i,
+  /\b(movie|show|episode|season|netflix|streaming|cinema|film|series|anime)\b/i,
+  /\b(weather|temperature|sunny|rain|cloudy|forecast|humidity|storm)\b/i,
+  /\b(sports?|football|cricket|basketball|soccer|tennis|match|score|goal|league|tournament)\b/i,
+  /\b(shopping|discount|sale|buy|product|store|amazon|flipkart|cart|checkout|order)\b/i,
+  /\b(love|relationship|boyfriend|girlfriend|crush|dating|marriage|breakup|romance)\b/i,
+  /\b(homework|assignment|exam|quiz|test|essay|lecture|professor|class|subject|semester)\b/i,
+  /\b(joke|funny|meme|laugh|lol|haha|rofl|prank|comedy)\b/i,
+  /\b(cat|dog|pet|puppy|kitten|bird|fish|animal)\b/i,
+  /\b(politics|election|vote|government|president|minister|parliament|law|policy)\b/i,
+  /\b(health|medicine|doctor|hospital|disease|symptom|treatment|prescription|surgery)\b/i,
+];
+
+function validateInput(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const wc    = words.length;
+
+  // 1 — Empty / too short
+  if (wc < 15) {
+    return {
+      valid: false,
+      title: 'Input Is Too Short to Evaluate',
+      msg: `Only ${wc} word${wc===1?'':'s'} detected. A valid job offer needs at least a role title, company name, and a basic description.`,
+      details: [
+        'Paste the complete job offer, email body, or recruitment message.',
+        'A bare sentence or fragment cannot be reliably analyzed.',
+        'Minimum ~15 words required for any meaningful result.'
+      ]
+    };
+  }
+
+  const jobCount  = JOB_SIGNALS.filter(p => p.test(text)).length;
+  const irrCount  = IRRELEVANT_SIGNALS.filter(p => p.test(text)).length;
+
+  // 2 — Clearly irrelevant (many off-topic signals, zero job signals)
+  if (irrCount >= 2 && jobCount === 0) {
+    return {
+      valid: false,
+      title: 'Input Does Not Match a Job or Internship',
+      msg: 'The text does not appear to contain a job offer, internship posting, or recruitment message. SafeHire AI only processes employment-related content.',
+      details: [
+        'No employment-related keywords were found (e.g. position, salary, apply, company, role).',
+        'Unrelated topics detected in the input (personal conversation, news, etc.).',
+        'Please paste a real job offer, email from a recruiter, or internship listing.'
+      ]
+    };
+  }
+
+  // 3 — Zero job signals, zero irrelevant signals — too ambiguous
+  if (jobCount === 0 && irrCount === 0) {
+    return {
+      valid: false,
+      title: 'Input Does Not Match a Job or Internship',
+      msg: 'No job-related terms could be found in this text. The input may be too generic, incomplete, or unrelated to employment.',
+      details: [
+        'Missing core employment terms such as: position, salary, company, role, apply, interview.',
+        'Cannot perform scam analysis without employment context.',
+        'Paste the full message — not just a subject line or partial excerpt.'
+      ]
+    };
+  }
+
+  // 4 — Weak / incomplete (only 1 job signal and very short)
+  if (jobCount <= 1 && wc < 40) {
+    return {
+      valid: false,
+      title: 'Input Appears Incomplete',
+      msg: 'The input contains only minimal job-related information. Too little content was found to run a reliable scam analysis.',
+      details: [
+        'A complete job offer should include at least a role, company, and application or contact details.',
+        `Only ${jobCount} job-related term${jobCount===1?'':'s'} detected across ${wc} words.`,
+        'Copy and paste the full email or message — including headers, body, and contact info.'
+      ]
+    };
+  }
+
+  return { valid: true };
+}
+
+/* ═══════════════════════════════════════════════════════════
+   URL UTILITIES
+═══════════════════════════════════════════════════════════ */
+function isUrl(str) {
+  return /^https?:\/\/\S{6,}/i.test(str) || /^www\.\S{4,}/i.test(str);
+}
+function normalizeUrl(str) {
+  str = str.trim();
+  if (/^www\./i.test(str)) str = 'https://' + str;
+  return str;
+}
+
+async function fetchJobFromUrl(url) {
+  const st = document.getElementById('urlStatus');
+  st.className = 'url-status fetching';
+  st.innerHTML = '<div class="mini-spin"></div> Fetching and extracting page content...';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a job-posting content extractor.
+Given a URL, extract and return ONLY the plain-text content of the job or internship posting found there.
+Include: job title, company name, salary/compensation, location, responsibilities, requirements, application instructions, deadlines, and contact details.
+Do NOT add commentary, markdown formatting, or introductory sentences.
+If the URL does not point to a job offer or internship listing, return exactly the token: NOT_A_JOB_PAGE`,
+        messages: [{ role: 'user', content: `Extract the job posting from this URL: ${url}` }]
+      })
+    });
+
+    const data = await res.json();
+    const raw  = (data.content || []).map(b => b.text || '').join('').trim();
+
+    if (!raw || raw === 'NOT_A_JOB_PAGE') {
+      st.className = 'url-status error';
+      st.innerHTML = '&#10007; This URL does not appear to contain a job or internship posting.';
+      return null;
+    }
+
+    st.className = 'url-status success';
+    st.innerHTML = '&#10003; Content extracted — running scam analysis...';
+    const fp = document.getElementById('fetchedPreview');
+    fp.style.display = 'block';
+    fp.textContent   = raw.slice(0, 320) + (raw.length > 320 ? '…' : '');
+    return raw;
+
+  } catch (e) {
+    st.className = 'url-status error';
+    st.innerHTML = '&#10007; Could not reach this URL. Check the link or try pasting the text directly.';
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN ANALYZE FLOW
+═══════════════════════════════════════════════════════════ */
+function showValidationError(v) {
+  hideAll();
+  document.getElementById('valTitle').textContent   = v.title;
+  document.getElementById('valMsg').textContent     = v.msg;
+  const ul = document.getElementById('valReasons');
+  ul.innerHTML = (v.details || []).map(d => `<li class="val-reason-item">${d}</li>`).join('');
+  document.getElementById('validationError').classList.add('active');
+  document.getElementById('validationError').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function startLoader(msgs) {
+  document.getElementById('loader').classList.add('active');
+  document.getElementById('loaderText').textContent = msgs[0];
+  document.getElementById('loaderSub').textContent  = 'Please wait...';
+  let i = 0;
+  const iv = setInterval(() => {
+    i++;
+    if (i < msgs.length) document.getElementById('loaderText').textContent = msgs[i];
+    else clearInterval(iv);
+  }, 430);
+}
+
+async function analyze() {
+  hideAll();
+
+  if (activeTab === 'url') {
+    const raw = document.getElementById('inputUrl').value.trim();
+    if (!raw) {
+      showValidationError({
+        title: 'No URL Provided',
+        msg: 'Please enter a URL before clicking Analyze.',
+        details: ['Paste the full link including https://', 'Example: https://careers.google.com/jobs/results/123']
+      });
+      return;
+    }
+    if (!isUrl(raw)) {
+      showValidationError({
+        title: 'Invalid URL Format',
+        msg: 'The input does not look like a valid web address.',
+        details: ['URLs must start with http:// or https://', 'Example: https://careers.company.com/job/12345', 'You may also paste the full job text in the "Paste Text" tab instead.']
+      });
+      return;
+    }
+
+    startLoader(['Connecting to URL...', 'Extracting page content...', 'Parsing job details...', 'Running scam analysis...']);
+
+    const extracted = await fetchJobFromUrl(normalizeUrl(raw));
+    if (!extracted) {
+      document.getElementById('loader').classList.remove('active');
+      return;
+    }
+
+    const val = validateInput(extracted);
+    if (!val.valid) {
+      document.getElementById('loader').classList.remove('active');
+      showValidationError(val);
+      return;
+    }
+
+    setTimeout(() => {
+      document.getElementById('loader').classList.remove('active');
+      showResults(runDetection(extracted), 'url');
+    }, 500);
+
+  } else {
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) {
+      showValidationError({
+        title: 'No Input Provided',
+        msg: 'The text area is empty. Please paste a job offer or recruitment message to analyze.',
+        details: ['Use the sample buttons above to try an example.', 'Or switch to the URL tab to scan a link directly.']
+      });
+      return;
+    }
+
+    const val = validateInput(text);
+    if (!val.valid) {
+      showValidationError(val);
+      return;
+    }
+
+    startLoader(['Scanning for red flags...', 'Checking email domains...', 'Evaluating salary claims...', 'Running threat assessment...']);
+    setTimeout(() => {
+      document.getElementById('loader').classList.remove('active');
+      showResults(runDetection(text), 'text');
+    }, 1800);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DETECTION ENGINE  (original logic — unchanged)
+═══════════════════════════════════════════════════════════ */
+const SCAM_RULES = [
+  { id:'fee',            weight:28, severity:'high', name:'Payment / Fee Required',         detail:'Legitimate employers never ask candidates to pay fees.',
+    patterns:[/registration fee/i,/pay.*fee/i,/deposit required/i,/training fee/i,/equipment deposit/i,/send.*money/i,/send.*payment/i,/background check fee/i,/starter kit fee/i] },
+  { id:'no_interview',   weight:20, severity:'high', name:'No Interview Required',           detail:'Skipping interviews is a hallmark of job scams.',
+    patterns:[/no interview/i,/without interview/i,/skip.*interview/i,/no interview required/i] },
+  { id:'instant',        weight:18, severity:'high', name:'Guaranteed / Instant Hiring',     detail:'Real companies have selective hiring processes.',
+    patterns:[/guaranteed job/i,/hire everyone/i,/immediate hire/i,/instant hiring/i,/we hire everyone/i,/no resume needed/i,/no experience needed/i,/no qualifications/i] },
+  { id:'urgency',        weight:14, severity:'med',  name:'Artificial Urgency',              detail:'Pressure tactics are used to prevent careful consideration.',
+    patterns:[/urgent/i,/hurry/i,/act now/i,/limited time/i,/expires in/i,/reply now/i,/act quickly/i,/positions filling fast/i,/immediate.*start/i] },
+  { id:'high_pay',       weight:12, severity:'med',  name:'Unrealistic Salary',              detail:'Extraordinarily high pay for simple work is a red flag.',
+    patterns:[/\$\d{3,}.*per day/i,/\$\d{4,}.*week/i,/\$\d{3,}\/day/i,/earn.*\$\d{3,}/i,/\$800.*day/i,/\$1[,0-9]*.*day/i,/\$500.*day/i] },
+  { id:'bad_email',      weight:16, severity:'high', name:'Personal Email Domain',           detail:'Legitimate companies use official corporate email domains.',
+    patterns:[/@gmail\.com/i,/@yahoo\.com/i,/@outlook\.com/i,/@hotmail\.com/i] },
+  { id:'payment_method', weight:22, severity:'high', name:'Suspicious Payment Method',       detail:'Requests for wire transfer or crypto are major red flags.',
+    patterns:[/western union/i,/zelle/i,/wire transfer/i,/bitcoin/i,/crypto/i,/moneygram/i,/gift card/i,/cash app/i,/venmo/i] },
+  { id:'sensitive_info', weight:18, severity:'high', name:'Sensitive Info Requested Early',  detail:'Asking for SSN or bank info before hiring is dangerous.',
+    patterns:[/ssn/i,/social security/i,/bank account/i,/routing number/i,/credit card/i,/passport number/i,/send.*personal info/i] },
+  { id:'package',        weight:12, severity:'med',  name:'Package Reshipping',              detail:'Often involves handling stolen goods unknowingly.',
+    patterns:[/processing.*package/i,/reshipping/i,/package.*forwarding/i,/receiving.*package/i] },
+  { id:'whatsapp_only',  weight:8,  severity:'low',  name:'Informal Interview Channel',      detail:'Professional companies use formal video/phone interviews.',
+    patterns:[/whatsapp only/i,/telegram.*interview/i,/text.*interview/i,/google hangout/i] },
+  { id:'vague',          weight:7,  severity:'low',  name:'Vague Unsolicited Offer',         detail:'Unsolicited offers without application context are suspicious.',
+    patterns:[/came across your profile/i,/found you online/i,/we selected you/i,/you have been chosen/i,/congratulations.*selected/i] },
+  { id:'remote_easy',    weight:8,  severity:'low',  name:'Easy Work / High Pay',            detail:'"Easy work, high pay" is a classic scam hook.',
+    patterns:[/work from home.*easy/i,/easy money/i,/no skills required/i,/simple task/i,/just.*click/i,/data entry.*high pay/i] },
+];
+
+const RULE_ID_MAP = {'Payment / Fee Required':'fee','No Interview Required':'no_interview','Guaranteed / Instant Hiring':'instant','Artificial Urgency':'urgency','Unrealistic Salary':'high_pay','Personal Email Domain':'bad_email','Suspicious Payment Method':'payment_method','Sensitive Info Requested Early':'sensitive_info','Package Reshipping':'package','Informal Interview Channel':'whatsapp_only','Vague Unsolicited Offer':'vague','Easy Work / High Pay':'remote_easy'};
+
+function runDetection(text) {
+  let score = 0;
+  const found = [];
+
+  for (const rule of SCAM_RULES) {
+    if (rule.patterns.some(p => p.test(text))) {
+      found.push({ name:rule.name, detail:rule.detail, severity:rule.severity, weight:rule.weight });
+      score += rule.weight;
+    }
+  }
+
+  const wc = text.split(/\s+/).length;
+  if (wc < 30) score = Math.max(score - 10, 0);
+
+  const hasOfficialEmail = /@(?!gmail|yahoo|outlook|hotmail|live)[a-z0-9\-]+\.[a-z]{2,}/i.test(text);
+  const hasPhone         = /\(?\d{3}\)?[\s\-]\d{3}[\s\-]\d{4}/.test(text);
+  const hasLinkedIn      = /linkedin\.com/i.test(text);
+  const hasInterview     = /\b(interview|assessment|screening|panel|technical round|coding test)\b/i.test(text);
+  const hasDuration      = /\b(weeks?|months?|duration|contract)\b/i.test(text);
+  const hasCompanyName   = /\b(inc\.|llc|ltd|corp|technologies|solutions|systems)\b/i.test(text);
+
+  let bonus = 0;
+  if (hasOfficialEmail) bonus += 12;
+  if (hasPhone)         bonus += 5;
+  if (hasInterview)     bonus += 10;
+  if (hasLinkedIn)      bonus += 5;
+  if (hasDuration)      bonus += 4;
+  if (hasCompanyName)   bonus += 3;
+
+  score = Math.min(100, Math.max(0, score - bonus));
+
+  const maxCat = 50;
+  const cat = {
+    financial: pct(found.filter(f => ['fee','payment_method','high_pay','sensitive_info'].includes(RULE_ID_MAP[f.name])).reduce((a,b)=>a+b.weight,0), maxCat),
+    urgency:   pct(found.filter(f => ['urgency','instant','no_interview'].includes(RULE_ID_MAP[f.name])).reduce((a,b)=>a+b.weight,0), maxCat),
+    trust:     pct(found.filter(f => ['bad_email','vague','whatsapp_only'].includes(RULE_ID_MAP[f.name])).reduce((a,b)=>a+b.weight,0), maxCat),
+    deception: pct(found.filter(f => ['package','remote_easy','guaranteed'].includes(RULE_ID_MAP[f.name])).reduce((a,b)=>a+b.weight,0), maxCat),
+  };
+
+  let verdict, verdictDesc, advice;
+  if (score >= 60) {
+    verdict='HIGH RISK'; verdictDesc='This offer contains multiple serious scam indicators. Do NOT respond or send money.';
+    advice=['Do NOT send any money, gift cards, or cryptocurrency under any circumstances.','Do NOT share personal information like SSN, bank details, or ID documents.','Report the scam to the FTC (reportfraud.ftc.gov) and your institution.','Block and delete contact from this sender immediately.','Alert your university career services office about this scam.','Search the company name + "scam" online to find others who were targeted.'];
+  } else if (score >= 30) {
+    verdict='SUSPICIOUS'; verdictDesc='Several warning signs detected. Proceed with extreme caution and verify independently.';
+    advice=['Research the company thoroughly on LinkedIn and official business registries.','Never pay any fees — legitimate employers never charge candidates.','Request an official video interview and verify the interviewer\'s identity.','Search the company\'s official website independently — do not use links in the email.','Ask to speak with current employees through LinkedIn before proceeding.','Trust your instincts — if it feels off, it probably is.'];
+  } else {
+    verdict='LIKELY SAFE'; verdictDesc='This offer shows few scam indicators, but always verify through official channels.';
+    advice=['Confirm the company exists via their official website (type it directly in browser).','Verify the recruiter\'s identity on LinkedIn independently.','Never share sensitive documents until you have a formal signed offer letter.','Research typical salary ranges for the role on Glassdoor or LinkedIn.','Be cautious if requests for sensitive info come before a formal offer.'];
+  }
+
+  return { score, verdict, verdictDesc, flags:found, cat, explanation:buildExp(score,found,verdict,hasOfficialEmail,hasInterview), advice };
+}
+
+function pct(v, max) { return Math.min(100, Math.round((v / max) * 100)); }
+
+function buildExp(score, flags, verdict, hasEmail, hasInterview) {
+  if (!flags.length) return 'No significant scam indicators were detected in this message. The text appears to follow standard professional communication patterns. However, the absence of red flags does not guarantee legitimacy — always verify the employer independently through official channels before providing personal information or accepting any offer.';
+  const hi = flags.filter(f => f.severity==='high');
+  let e = `Analysis detected ${flags.length} red flag${flags.length>1?'s':''} with a scam score of ${score}/100. `;
+  if (hi.length) e += `The most serious concerns are: ${hi.slice(0,3).map(f=>f.name).join(', ')}. `;
+  if (verdict==='HIGH RISK') e += 'The combination of financial demands, suspicious communication channels, and false urgency is a classic pattern used by scammers targeting job seekers. Legitimate employers never ask candidates to pay money or share sensitive financial information during the application process.';
+  else if (verdict==='SUSPICIOUS') { e += 'While some elements appear legitimate, the presence of concerning patterns warrants careful verification. '; if(!hasEmail) e+='The use of a personal email domain (Gmail/Yahoo/Outlook) is unusual for a professional employer. '; if(!hasInterview) e+='The apparent lack of a standard interview process is also worth questioning.'; }
+  else { e += 'The message follows relatively standard professional communication. '; if(hasEmail) e+='The use of a corporate email domain is a positive signal. '; if(hasInterview) e+='The mention of an interview process aligns with legitimate hiring practices.'; }
+  return e;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER RESULTS
+═══════════════════════════════════════════════════════════ */
+function showResults(r, source) {
+  document.getElementById('sourceTag').innerHTML = source==='url'
+    ? '<span class="source-tag source-url">&#128279; Analyzed from URL</span>'
+    : '<span class="source-tag source-text">&#128221; Analyzed from pasted text</span>';
+
+  const vc = document.getElementById('verdictCard');
+  vc.className = 'verdict-card ' + (r.score>=60?'verdict-highrisk':r.score>=30?'verdict-suspicious':'verdict-safe');
+  document.getElementById('verdictIcon').textContent  = r.score>=60?'🚨':r.score>=30?'⚠️':'✅';
+  document.getElementById('verdictTitle').textContent = r.verdict;
+  document.getElementById('verdictDesc').textContent  = r.verdictDesc;
+
+  const scoreEl = document.getElementById('scoreNum');
+  const ring    = document.getElementById('ringFill');
+  const col     = r.score>=60?'#ef4444':r.score>=30?'#f59e0b':'#22c55e';
+  ring.style.strokeDashoffset = 232.5 - (r.score/100)*232.5;
+  ring.style.stroke = col;
+  scoreEl.style.color = col;
+  let n=0; const iv=setInterval(()=>{ n=Math.min(n+2,r.score); scoreEl.textContent=n; if(n>=r.score) clearInterval(iv); },20);
+
+  document.getElementById('flagList').innerHTML = r.flags.length
+    ? r.flags.map(f=>`<li class="flag-item"><span class="flag-dot flag-${f.severity}"></span><div><div class="flag-name">${f.name}</div><div class="flag-detail">${f.detail}</div></div></li>`).join('')
+    : '<li class="no-flags">No significant red flags detected.</li>';
+
+  const cats = [{label:'Financial Risk',val:r.cat.financial,cls:'fill-red'},{label:'Urgency Tactics',val:r.cat.urgency,cls:'fill-yellow'},{label:'Trust Signals',val:r.cat.trust,cls:'fill-blue'},{label:'Deception Patterns',val:r.cat.deception,cls:'fill-yellow'}];
+  document.getElementById('meterRow').innerHTML = cats.map(c=>`<div><div class="meter-label-row"><span class="meter-label">${c.label}</span><span class="meter-val" style="color:${c.cls.includes('red')?'var(--red)':c.cls.includes('yellow')?'var(--yellow)':'var(--accent2)'}">${c.val}%</span></div><div class="meter-track"><div class="meter-fill ${c.cls}" style="width:0%" data-target="${c.val}%"></div></div></div>`).join('');
+  setTimeout(()=>document.querySelectorAll('.meter-fill').forEach(el=>el.style.width=el.dataset.target),100);
+
+  document.getElementById('explanationText').textContent = r.explanation;
+  document.getElementById('adviceList').innerHTML = r.advice.map((a,i)=>`<li class="advice-item"><span class="advice-num">${i+1}</span><span class="advice-text">${a}</span></li>`).join('');
+
+  document.getElementById('results').classList.add('active');
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
